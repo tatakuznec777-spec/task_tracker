@@ -1,0 +1,48 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'frontend/**'        # Запускается только при изменениях в папке frontend
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'frontend/**'
+
+jobs:
+  build-and-test:
+    name: Build Frontend
+    runs-on: ubuntu-latest
+    
+    defaults:
+      run:
+        working-directory: ./frontend  # Все команды выполняются в папке frontend
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'           # Кэширует node_modules - ускоряет билд
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci              # ci вместо install - быстрее и надёжнее
+
+      - name: Run linter (если есть)
+        run: npm run lint
+        continue-on-error: true  # Не ломает пайплайн, если линтера нет
+
+      - name: Build project
+        run: npm run build       # Проверяет, что проект собирается без ошибок
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: frontend/dist    # Папка, куда падает билд (для Vite это dist)
+          retention-days: 7
